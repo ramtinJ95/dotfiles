@@ -41,10 +41,20 @@ Agent coordination uses Herdr Core's `agents` tool; window changes use `herdr-ap
 See [Pi setup](common-config/README.md#pi-setup)
 for prerequisites, authentication, and updating an existing machine.
 
+### Antigravity CLI (`agy`) only (Arch or macOS)
+
+To replicate Antigravity CLI (`agy`) without installing desktop dotfiles, run
+`scripts/agy-setup`. It links shared `.agents` skills and the `agy` statusline,
+merges portable `statusLine` settings into `~/.gemini/antigravity-cli/settings.json`
+with a backup, clones or fast-forwards [agy-plugins](https://github.com/ramtinJ95/agy-plugins),
+and validates and installs its plugins (including `shepherdr`).
+See [Antigravity CLI setup](common-config/README.md#antigravity-cli-agy-setup).
+
 ## What's Included
 
 ### Shared Configurations
 - **Agents** - Canonical user-level `.agents/AGENTS.md` and `.agents/skills` tree for shared agent instructions and skills
+- **Antigravity CLI (`agy`)** - Shared statusline (`~/.gemini/antigravity-cli/statusline.sh`), seeded `settings.json`, and `scripts/agy-setup` for [agy-plugins](https://github.com/ramtinJ95/agy-plugins)
 - **Pi** - Pi agent configuration, extensions, and skills
 
 ### macOS Specific

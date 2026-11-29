@@ -44,10 +44,15 @@ common="$fixture/common-config/common-dotfiles"
 mac="$fixture/mac-config/mac-dotfiles"
 home="$scratch/mac-home"
 mkdir -p "$fixture/scripts" "$fixture/packages" "$home" \
+  "$common/agy/.gemini/antigravity-cli" \
   "$common/herdr/.config/herdr" "$common/pi/.pi/agent/themes" \
   "$mac/codex/.codex" "$mac/kitty/.config/kitty" "$mac/nvim/.config/nvim" \
   "$mac/spicetify/.config/spicetify/Themes/text"
 cp "$repo/scripts/dotfiles" "$fixture/scripts/dotfiles"
+cp "$repo/common-config/common-dotfiles/agy/.stow-local-ignore" "$common/agy/.stow-local-ignore"
+printf '#!/usr/bin/env bash\nprintf ok\n' > "$common/agy/.gemini/antigravity-cli/statusline.sh"
+printf '{"statusLine":{"enabled":true}}\n' > "$common/agy/.gemini/antigravity-cli/settings.json"
+printf 'runtime\n' > "$common/agy/.gemini/antigravity-cli/history.jsonl"
 cp "$repo/common-config/common-dotfiles/pi/.stow-local-ignore" "$common/pi/.stow-local-ignore"
 mkdir -p "$common/pi/.pi/agent/notes-compaction"
 printf '{}\n' > "$common/pi/.pi/agent/pi-codex-conversion.json"
@@ -55,7 +60,7 @@ printf '{}\n' > "$common/pi/.pi/agent/notes-compaction/settings.json"
 mkdir -p "$common/pi/.pi/agent/codex-conversion-custom-tools"
 printf 'command = "browser"\n' > "$common/pi/.pi/agent/codex-conversion-custom-tools/browser.toml"
 cp -R "$repo/mac-config/mac-dotfiles/macarchy" "$mac/macarchy"
-printf 'herdr\npi\n' > "$fixture/packages/common.txt"
+printf 'agy\nherdr\npi\n' > "$fixture/packages/common.txt"
 printf 'codex\nmacarchy\nnvim\nspicetify\n' > "$fixture/packages/mac.txt"
 printf 'kitty\n' > "$fixture/packages/mac-legacy.txt"
 printf '[theme]\nname = "catppuccin"\n' > "$common/herdr/.config/herdr/config.toml"
@@ -72,9 +77,12 @@ printf 'generated\n' > "$mac/spicetify/.config/spicetify/Themes/text/color.ini"
 printf 'body {}\n' > "$mac/spicetify/.config/spicetify/Themes/text/user.css"
 
 HOME="$home" "$fixture/scripts/dotfiles" stow mac
-for path in .config/herdr/config.toml .pi/agent/settings.json .codex/config.toml .pi/agent/codex-conversion-custom-tools/browser.toml; do
+for path in .gemini/antigravity-cli/settings.json .config/herdr/config.toml .pi/agent/settings.json .codex/config.toml .pi/agent/codex-conversion-custom-tools/browser.toml; do
     [[ -f "$home/$path" && ! -L "$home/$path" ]]
 done
+[[ -L "$home/.gemini/antigravity-cli/statusline.sh" ]]
+[[ ! -L "$home/.gemini" && ! -L "$home/.gemini/antigravity-cli" ]]
+[[ ! -e "$home/.gemini/antigravity-cli/history.jsonl" ]]
 [[ -L "$home/.config/macarchy/profile.toml" ]]
 [[ "$(readlink "$home/.config/nvim")" == "$mac/nvim/.config/nvim" ]]
 printf 'personal edit\n' > "$home/.config/nvim/new-plugin.lua"
@@ -89,9 +97,12 @@ printf 'personal edit\n' > "$home/.config/nvim/new-plugin.lua"
 [[ ! -e "$home/.config/spicetify/Themes/text/color.ini" ]]
 [[ -L "$home/.config/spicetify/Themes/text/user.css" ]]
 
+printf '{"statusLine":{"enabled":false},"trustedWorkspaces":["/tmp"]}\n' > "$home/.gemini/antigravity-cli/settings.json"
 printf '[theme]\nname = "local-choice"\n' > "$home/.config/herdr/config.toml"
 printf 'command = "local-browser"\n' > "$home/.pi/agent/codex-conversion-custom-tools/browser.toml"
 HOME="$home" "$fixture/scripts/dotfiles" restow mac
+grep -q trustedWorkspaces "$home/.gemini/antigravity-cli/settings.json"
+[[ ! -L "$home/.gemini/antigravity-cli/settings.json" ]]
 grep -q local-browser "$home/.pi/agent/codex-conversion-custom-tools/browser.toml"
 [[ ! -L "$home/.pi/agent/codex-conversion-custom-tools/browser.toml" ]]
 grep -q local-choice "$home/.config/herdr/config.toml"
@@ -123,7 +134,7 @@ if git -C "$repo" check-ignore --no-index -q mac-config/mac-dotfiles/nvim/.confi
 fi
 
 # Existing directory ownership is a decision, never an implicit migration.
-for path in .config/herdr .config/macarchy/themes; do
+for path in .config/herdr .config/macarchy/themes .gemini .gemini/antigravity-cli; do
     blocked="$scratch/blocked-home-$path"
     mkdir -p "$(dirname "$blocked/$path")"
     ln -s "$common/herdr/.config/herdr" "$blocked/$path"

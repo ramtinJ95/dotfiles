@@ -43,7 +43,9 @@ or adoption files in dotfiles; they describe one machine’s current state.
 The saved profile uses Macarchy’s curated package set and personal opt-outs.
 The old `Brewfile` is **not** applied in addition. Selected presets can still
 require separate setup: run `scripts/pi-setup` for Pi (see the
-[shared setup guide](../../common-config/README.md#pi-setup)); Spotify’s first launch and Spicetify
+[shared setup guide](../../common-config/README.md#pi-setup)) and
+`scripts/agy-setup` for Antigravity CLI plugins (see
+[Antigravity CLI setup](../../common-config/README.md#antigravity-cli-agy-setup)); Spotify’s first launch and Spicetify
 initialization, and Accessibility grants are not bypassed by this script.
 Spicetify’s saved machine-specific config/backup metadata is deliberately not
 seeded; initialize its native configuration and follow Macarchy’s diagnostics.
@@ -58,7 +60,7 @@ Tmux plugin installation remains separate from Macarchy setup.
   profile source file, including when the profile is symlinked.
 - Shared agent code/assets, Git, tmux and other selected personal packages remain
   Stow-managed.
-- Herdr, Pi and Codex native config files are copied from their existing dotfile
+- Herdr, Antigravity CLI (`agy`), Pi and Codex native config files are copied from their existing dotfile
   sources **only when absent**. They are regular local files, not symlinks.
   Restow preserves local changes. To propagate a personal change, deliberately
   update the seed and review the corresponding local config edit; do not copy

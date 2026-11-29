@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+// Install Antigravity CLI (agy) shared config and plugins without touching desktop packages.
+import { execFileSync } from "node:child_process";
+import {
+  chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync,
+  readdirSync, realpathSync, renameSync, symlinkSync, unlinkSync, writeFileSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const common = join(repo, "common-config/common-dotfiles");
+const home = realpathSync(homedir());
+const agyDir = join(home, ".gemini/antigravity-cli");
+const source = join(common, "agy/.gemini/antigravity-cli");
+const pluginsRepo = process.env.AGY_PLUGINS_REPO || "https://github.com/ramtinJ95/agy-plugins.git";
+const pluginsDir = resolve(process.env.AGY_PLUGINS_DIR || join(home, "personal/agy-plugins"));
+
+const args = process.argv.slice(2);
+if (args.includes("--help") || args.includes("-h")) {
+  console.log(
+    "Usage: scripts/agy-setup [--config-only]\n" +
+    "Links shared agents/agy assets, merges portable statusLine settings with backups,\n" +
+    "clones or fast-forwards ramtinJ95/agy-plugins, and installs/validates its plugins.\n" +
+    "--config-only: link/sync configuration without cloning or installing agy plugins.\n" +
+    "Env: AGY_PLUGINS_DIR (default ~/personal/agy-plugins), AGY_PLUGINS_REPO."
+  );
+  process.exit(0);
+}
+if (args.some(arg => arg !== "--config-only")) throw new Error("Unknown option; use --help");
+const configOnly = args.includes("--config-only");
+
+const [major] = process.versions.node.split(".").map(Number);
+if (major < 22) throw new Error("Node >=22 is required");
+
+const run = (cmd, argv, options = {}) => execFileSync(cmd, argv, {
+  cwd: home, stdio: "inherit", timeout: 300_000, ...options,
+});
+const stat = path => {
+  try { return lstatSync(path); } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  }
+};
+const linkTarget = path => realpathSync(path);
+const readJSON = path => JSON.parse(readFileSync(path, "utf8"));
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+
+function merge(local, shared) {
+  const result = { ...local };
+  for (const [key, value] of Object.entries(shared)) {
+    result[key] = isObject(value) ? merge(isObject(local?.[key]) ? local[key] : {}, value) : value;
+  }
+  return result;
+}
+
+// Unfold only links owned by this checkout. Preserve every child, including
+// runtime state, without reading it. Foreign directory ownership is an error.
+function unfold(path, expected) {
+  const current = stat(path);
+  if (current?.isSymbolicLink()) {
+    if (linkTarget(path) !== expected) throw new Error(`Foreign directory link: ${path}; migrate it explicitly`);
+    const children = readdirSync(expected);
+    unlinkSync(path);
+    mkdirSync(path, { mode: 0o700 });
+    for (const child of children) symlinkSync(relative(path, join(expected, child)), join(path, child));
+  } else if (current && !current.isDirectory()) {
+    throw new Error(`Expected a directory: ${path}`);
+  } else {
+    mkdirSync(path, { recursive: true, mode: 0o700 });
+  }
+}
+
+run("stow", ["--version"], { stdio: "ignore" });
+if (!configOnly) {
+  run("git", ["--version"], { stdio: "ignore" });
+  run("agy", ["--version"], { stdio: "ignore" });
+}
+
+unfold(join(home, ".agents"), join(common, "agents/.agents"));
+unfold(join(home, ".gemini"), join(common, "agy/.gemini"));
+unfold(agyDir, source);
+
+// Refuse asset conflicts before changing settings or installing plugins.
+run("stow", ["--simulate", "--restow", "--no-folding", "-d", common, "-t", home, "agents", "agy"]);
+
+const settingsTarget = join(agyDir, "settings.json");
+const settingsSeed = join(source, "settings.json");
+const current = stat(settingsTarget);
+if (current?.isSymbolicLink() && linkTarget(settingsTarget) !== settingsSeed) {
+  throw new Error(`Foreign settings link: ${settingsTarget}; migrate it explicitly`);
+}
+const local = current ? readJSON(settingsTarget) : {};
+if (!isObject(local)) throw new Error(`Expected JSON object: ${settingsTarget}`);
+const next = merge(local, readJSON(settingsSeed));
+const text = JSON.stringify(next, null, 2) + "\n";
+
+let backup;
+if (!current || current.isSymbolicLink() || readFileSync(settingsTarget, "utf8") !== text) {
+  if (current) {
+    backup = join(agyDir, "backups", `setup-${Date.now()}-${process.pid}`);
+    const saved = join(backup, "settings.json");
+    mkdirSync(dirname(saved), { recursive: true, mode: 0o700 });
+    copyFileSync(settingsTarget, saved);
+    chmodSync(saved, 0o600);
+  }
+  // Rename replaces an old repo link, never writes through it into the seed.
+  const temporary = `${settingsTarget}.setup-${process.pid}`;
+  writeFileSync(temporary, text, { mode: 0o600, flag: "wx" });
+  renameSync(temporary, settingsTarget);
+  console.log(`Synced ${settingsTarget}`);
+}
+
+run(join(repo, "scripts/dotfiles"), ["restow", "agy"]);
+if (backup) console.log(`Previous settings: ${backup}`);
+
+if (configOnly) {
+  console.log("Configuration complete; agy plugin installation was skipped.");
+  process.exit(0);
+}
+
+if (existsSync(join(pluginsDir, ".git"))) {
+  console.log(`==> update ${pluginsDir}`);
+  run("git", ["-C", pluginsDir, "fetch", "--quiet"]);
+  run("git", ["-C", pluginsDir, "merge", "--ff-only", "--quiet", "@{upstream}"]);
+} else if (existsSync(pluginsDir)) {
+  throw new Error(`${pluginsDir} exists but is not a git checkout`);
+} else {
+  console.log(`==> clone agy-plugins into ${pluginsDir}`);
+  mkdirSync(dirname(pluginsDir), { recursive: true });
+  run("git", ["clone", pluginsRepo, pluginsDir]);
+}
+
+const pluginsRoot = join(pluginsDir, "plugins");
+if (!existsSync(pluginsRoot)) throw new Error(`No plugins/ directory found in ${pluginsDir}`);
+
+const pluginDirs = readdirSync(pluginsRoot, { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && existsSync(join(pluginsRoot, entry.name, "plugin.json")))
+  .map(entry => entry.name)
+  .sort();
+if (!pluginDirs.length) throw new Error(`No plugins found under ${pluginsRoot}`);
+
+const expectedNames = [];
+for (const dirName of pluginDirs) {
+  const dir = join(pluginsRoot, dirName);
+  const manifest = readJSON(join(dir, "plugin.json"));
+  expectedNames.push(manifest.name || dirName);
+  console.log(`==> validate & install agy plugin: ${dirName}`);
+  run("agy", ["plugin", "validate", "--strict", dir]);
+  run("agy", ["plugin", "install", dir]);
+}
+
+const listed = JSON.parse(run("agy", ["plugin", "list", "--json"], { stdio: ["ignore", "pipe", "inherit"] }).toString("utf8"));
+if (!Array.isArray(listed)) throw new Error("Unexpected output from `agy plugin list --json`");
+const installedByName = new Map(listed.map(item => [item.name, item]));
+for (const name of expectedNames) {
+  const entry = installedByName.get(name);
+  if (!entry) throw new Error(`Installed plugin missing from agy plugin list: ${name}`);
+  if (!entry.enabled) console.warn(`WARN: plugin ${name} is installed but disabled in ~/.gemini/config/config.json`);
+}
+
+console.log(`Verified ${expectedNames.length} agy plugin(s): ${expectedNames.join(", ")}.`);
+console.log("Antigravity CLI setup complete.");

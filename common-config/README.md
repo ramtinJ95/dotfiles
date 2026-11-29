@@ -9,6 +9,7 @@ they are intentionally split into shared files plus a small OS overlay.
 ## Packages
 
 - `agents/` - Canonical user-level `.agents/AGENTS.md` and `.agents/skills` tree for shared agent instructions and skills
+- `agy/` - Antigravity CLI (`agy`) shared statusline (`~/.gemini/antigravity-cli/statusline.sh`) and seeded `settings.json`
 - `pi/` - Pi agent configuration, extensions, and skills
 
 ## Claude Code Statusline
@@ -162,6 +163,38 @@ The setup tests cover clean installs, repeated sync, old folded links, regular
 tool definitions, retired adapter cleanup, local settings preservation, runtime
 exclusion and conflict refusal. They do not
 claim authentication, Herdr, browser, voice, or Arch runtime validation.
+
+## Antigravity CLI (`agy`) Setup
+
+On any macOS or Arch machine with `agy`, `git`, `stow`, and Node >= 22 installed:
+
+```bash
+cd ~/dotfiles
+git pull --ff-only
+./scripts/agy-setup
+```
+
+The script links only the `agents` and `agy` packages (`~/.agents/skills`,
+`~/.gemini/antigravity-cli/statusline.sh`), merges the portable `statusLine`
+setting into `~/.gemini/antigravity-cli/settings.json` while preserving local
+`permissions`, `trustedWorkspaces`, and other machine-local keys (backing up the
+previous file under `~/.gemini/antigravity-cli/backups/setup-*`), clones or
+fast-forwards [agy-plugins](https://github.com/ramtinJ95/agy-plugins) to
+`~/personal/agy-plugins` (or `AGY_PLUGINS_DIR`), and runs
+`agy plugin validate --strict` and `agy plugin install` for every plugin under
+`plugins/` (currently `shepherdr`, which defaults to Claude Opus 5.5 workers in
+Herdr Core).
+
+`--config-only` links and syncs settings without touching `agy-plugins` or
+running `agy`. Ordinary `scripts/dotfiles stow mac|arch|agy` only seeds
+`settings.json` when absent; rerun `scripts/agy-setup` after pulling to sync
+settings and update installed plugins.
+
+Verification (isolated temporary homes, mock `agy` CLI):
+
+```bash
+node --test scripts/test-agy-setup.mjs
+```
 
 ## Herdr App
 

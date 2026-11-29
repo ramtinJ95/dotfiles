@@ -1,0 +1,5 @@
+# Portable assets only. settings.json is seeded as a writable local file by scripts/dotfiles.
+(\.git|node_modules|\.claude)
+(\.DS_Store|\.gitignore|\.stow-local-ignore)
+^/\.gemini/(?!antigravity-cli(?:/|$)).+
+^/\.gemini/antigravity-cli/(?!statusline\.sh$).+

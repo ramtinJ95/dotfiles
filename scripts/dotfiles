@@ -36,6 +36,7 @@ Commands:
   doctor              Validate package lists, Stow dry-runs, symlinks, shell, and JSON
   stow mac            Link Macarchy inputs/personal tools; seed absent native configs
   stow arch           Stow common and Arch user packages into $HOME
+  stow agy            Link only shared agents/agy assets; seed absent agy settings
   stow pi             Link only shared agents/Pi assets; seed absent Pi configs
   stow arch-system    Stow Arch system packages into /
   restow mac          Restow common and macOS user packages into $HOME
@@ -142,6 +143,7 @@ run_stow_action() {
     local packages=()
     local package
     while IFS= read -r package; do
+        [[ "$profile" == "agy" && "$package" != "agents" && "$package" != "agy" ]] && continue
         [[ "$profile" == "pi" && "$package" != "agents" && "$package" != "pi" ]] && continue
         # Neovim is one writable personal tree, linked separately below.
         [[ "$profile" == "mac" && "$list_name" == "mac" && "$package" == "nvim" ]] && continue
@@ -167,6 +169,7 @@ run_stow_action() {
         # Native mutable selectors are seeded below, never Stow-managed on macOS.
         args+=(--no-folding
             '--ignore=(^|/)macarchy-current\.(json|toml|tmTheme|theme)$'
+            '--ignore=(^|/)\.gemini/antigravity-cli/settings\.json$'
             '--ignore=(^|/)\.pi/agent/(settings\.json|auth\.json|sessions|cache|pi-codex-logs|pi-crash\.log)(/|$)'
             '--ignore=(^|/)\.config/herdr/(config\.toml|release-notes\.json|session.*\.json|.*\.(log|sock)|pre-update-[^/]+)(/|$)'
             '--ignore=(^|/)\.codex/config\.toml$'
@@ -203,6 +206,7 @@ check_mac_runtime_roots() {
         .config/macarchy/desktop .config/macarchy/environment .config/macarchy/keybindings \
         .config/macarchy/screensaver .config/herdr .config/spicetify \
         .config/spicetify/Themes .config/spicetify/Themes/text \
+        .gemini .gemini/antigravity-cli \
         .pi .pi/agent .pi/agent/themes .codex .codex/themes; do
         if [[ -L "$HOME/$path" ]]; then
             fail "$HOME/$path is a directory symlink; migrate its ownership before macOS Stow (see mac-config/mac-install/README.md)"
@@ -267,6 +271,7 @@ run_profile() {
             [[ "$failures" -eq 0 ]] || return 1
             link_native_neovim "$action"
             [[ "$failures" -eq 0 ]] || return 1
+            seed_native_config "$COMMON_DIR/agy/.gemini/antigravity-cli/settings.json" "$HOME/.gemini/antigravity-cli/settings.json"
             seed_native_config "$COMMON_DIR/herdr/.config/herdr/config.toml" "$HOME/.config/herdr/config.toml"
             seed_pi_configs
             seed_native_config "$MAC_DIR/codex/.codex/config.toml" "$HOME/.codex/config.toml"
@@ -274,9 +279,15 @@ run_profile() {
         arch)
             run_stow_action "$action" common "$HOME"
             [[ "$failures" -eq 0 ]] || return 1
+            seed_native_config "$COMMON_DIR/agy/.gemini/antigravity-cli/settings.json" "$HOME/.gemini/antigravity-cli/settings.json"
             seed_pi_configs
             [[ "$failures" -eq 0 ]] || return 1
             run_stow_action "$action" arch "$HOME"
+            ;;
+        agy)
+            run_stow_action "$action" common "$HOME" agy
+            [[ "$failures" -eq 0 ]] || return 1
+            seed_native_config "$COMMON_DIR/agy/.gemini/antigravity-cli/settings.json" "$HOME/.gemini/antigravity-cli/settings.json"
             ;;
         pi)
             run_stow_action "$action" common "$HOME" pi
@@ -418,7 +429,8 @@ check_shell_syntax() {
     for file in \
         "$REPO_ROOT/mac-config/mac-install/install.sh" \
         "$REPO_ROOT/mac-config/mac-install/set-defaults.sh" \
-        "$REPO_ROOT/scripts/dotfiles"
+        "$REPO_ROOT/scripts/dotfiles" \
+        "$COMMON_DIR/agy/.gemini/antigravity-cli/statusline.sh"
     do
         [[ -f "$file" ]] || continue
         bash -n "$file" || fail "shell syntax failed: $file"
