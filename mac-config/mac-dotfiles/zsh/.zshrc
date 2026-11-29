@@ -94,3 +94,7 @@ export PATH="$HOME/go/bin:$PATH"
 . "$HOME/.atuin/bin/env"
 
 eval "$(atuin init zsh)"
+
+# Antigravity CLI
+export AGY_CLI_AUTO_COMPACT_OVERRIDE=500K
+

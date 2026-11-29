@@ -121,3 +121,9 @@ if [[ $- == *i* ]]; then
   fi
 fi
 . "$HOME/.cargo/env"
+
+
+# Antigravity CLI
+export PATH="$HOME/.local/bin:$PATH"
+export AGY_CLI_AUTO_COMPACT_OVERRIDE=500K
+
