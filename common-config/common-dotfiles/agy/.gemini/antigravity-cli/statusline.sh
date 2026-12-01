@@ -244,3 +244,11 @@ fi
 
 printf '%s\n' "$LOCATION"
 printf '%s | %s | %s | %s\n' "$MODEL" "$CTX_SEGMENT" "$Q5_SEGMENT" "$Q7_SEGMENT"
+
+SHEPHERDR_STATUSLINE="$HOME/.gemini/config/plugins/shepherdr/scripts/statusline.mjs"
+if [[ -x "$SHEPHERDR_STATUSLINE" ]]; then
+    SHEPHERDR_LINE="$(printf '%s' "$input" | "$SHEPHERDR_STATUSLINE" 2>/dev/null || true)"
+    if [[ -n "$SHEPHERDR_LINE" ]]; then
+        printf '%s\n' "$SHEPHERDR_LINE"
+    fi
+fi
