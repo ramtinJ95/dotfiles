@@ -728,7 +728,7 @@
     ],
     "lastModified": 1792665058000,
     "etag": "W/\"442429959944e1c3cc56a984d9f6051a\"",
-    "checkedAt": 1795461444472
+    "checkedAt": 1796385490578
   },
   "amazon-bedrock": {
     "models": [
@@ -7771,9 +7771,9 @@
         "contextWindow": 1000000,
         "maxTokens": 128000,
         "thinkingLevelMap": {
-          "off": null,
           "xhigh": "xhigh",
-          "max": "max"
+          "max": "max",
+          "off": null
         },
         "compat": {
           "forceAdaptiveThinking": true,
@@ -7841,9 +7841,9 @@
         "contextWindow": 1000000,
         "maxTokens": 128000,
         "thinkingLevelMap": {
-          "off": null,
           "xhigh": "xhigh",
-          "max": "max"
+          "max": "max",
+          "off": null
         },
         "compat": {
           "forceAdaptiveThinking": true,
@@ -7890,9 +7890,9 @@
         "contextWindow": 1000000,
         "maxTokens": 128000,
         "thinkingLevelMap": {
-          "off": null,
           "xhigh": "xhigh",
-          "max": "max"
+          "max": "max",
+          "off": null
         },
         "compat": {
           "forceAdaptiveThinking": true,
@@ -8360,13 +8360,13 @@
         "contextWindow": 1000000,
         "maxTokens": 128000,
         "thinkingLevelMap": {
-          "off": null,
           "minimal": null,
           "low": "low",
           "medium": "medium",
           "high": "high",
           "xhigh": "xhigh",
-          "max": "max"
+          "max": "max",
+          "off": null
         },
         "compat": {
           "forceAdaptiveThinking": true,
@@ -8384,86 +8384,6 @@
           "maxRequestBytes": 33554432,
           "images": {
             "maxPerRequest": 600,
-            "resize": {
-              "maxWidth": 2000,
-              "maxHeight": 2000,
-              "maxBytes": 4718592,
-              "jpegQuality": 80
-            }
-          }
-        },
-        "type": "chat"
-      },
-      {
-        "id": "claude-sonnet-4-5",
-        "name": "Claude Sonnet 4.5 (latest)",
-        "api": "anthropic-messages",
-        "provider": "anthropic",
-        "baseUrl": "https://api.anthropic.com",
-        "reasoning": true,
-        "input": [
-          "text",
-          "image"
-        ],
-        "cost": {
-          "input": 3,
-          "output": 15,
-          "cacheRead": 0.3,
-          "cacheWrite": 3.75
-        },
-        "contextWindow": 200000,
-        "maxTokens": 64000,
-        "compat": {
-          "supportsStrictTools": true
-        },
-        "promptCache": {
-          "short": 300,
-          "long": 3600
-        },
-        "inputLimits": {
-          "maxRequestBytes": 33554432,
-          "images": {
-            "maxPerRequest": 100,
-            "resize": {
-              "maxWidth": 2000,
-              "maxHeight": 2000,
-              "maxBytes": 4718592,
-              "jpegQuality": 80
-            }
-          }
-        },
-        "type": "chat"
-      },
-      {
-        "id": "claude-sonnet-4-5-20250929",
-        "name": "Claude Sonnet 4.5",
-        "api": "anthropic-messages",
-        "provider": "anthropic",
-        "baseUrl": "https://api.anthropic.com",
-        "reasoning": true,
-        "input": [
-          "text",
-          "image"
-        ],
-        "cost": {
-          "input": 3,
-          "output": 15,
-          "cacheRead": 0.3,
-          "cacheWrite": 3.75
-        },
-        "contextWindow": 200000,
-        "maxTokens": 64000,
-        "compat": {
-          "supportsStrictTools": true
-        },
-        "promptCache": {
-          "short": 300,
-          "long": 3600
-        },
-        "inputLimits": {
-          "maxRequestBytes": 33554432,
-          "images": {
-            "maxPerRequest": 100,
             "resize": {
               "maxWidth": 2000,
               "maxHeight": 2000,
@@ -8584,13 +8504,13 @@
         "contextWindow": 1000000,
         "maxTokens": 128000,
         "thinkingLevelMap": {
-          "off": null,
           "minimal": null,
           "low": "low",
           "medium": "medium",
           "high": "high",
           "xhigh": "xhigh",
-          "max": "max"
+          "max": "max",
+          "off": null
         },
         "compat": {
           "forceAdaptiveThinking": true,
@@ -8619,8 +8539,8 @@
         "type": "chat"
       }
     ],
-    "lastModified": 1794318915000,
-    "etag": "W/\"df29ce52198fbf32d274b2cdcaf27bb8\"",
-    "checkedAt": 1795454785156
+    "lastModified": 1796130299000,
+    "etag": "W/\"19fe457fa2343584d8c69e4766c8a359\"",
+    "checkedAt": 1796406999732
   }
 }

@@ -98,3 +98,9 @@ eval "$(atuin init zsh)"
 # Antigravity CLI
 export AGY_CLI_AUTO_COMPACT_OVERRIDE=500K
 
+# Added by Antigravity CLI installer
+export PATH="/Users/ramtin/.local/bin:$PATH"
+
+# Nexus (personal vs work — isolated configs)
+alias nexus-personal='/Users/ramtin/personal/nexus/deploy/mac/nexus'
+alias nexus-work='XDG_CONFIG_HOME="$HOME/.config/nexus-work" node /Users/ramtin/workspace/intric-monorepo/nexus/src/cli/nexus.ts'

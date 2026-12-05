@@ -25,6 +25,11 @@
 * Prefer descriptive names over comments.
 * Add comments only for non-obvious constraints or rationale.
 
+## Delegation
+
+* Claude writes all code: this session, or an Opus worker when the work is delegated. Pi workers test and review; they do not write code.
+* Before opening a PR, have a pi worker test the change and a pi `reviewer` review the diff, then settle their findings.
+
 ## Validation and delivery
 
 * Match validation to the changed behavior and established workflow. Reuse existing harnesses and add focused regression coverage; do not add a CI workflow, service, documentation hierarchy, or separate testing framework unless necessary for the requested outcome or explicitly agreed. Keep unrelated branch content out of the deliverable.
