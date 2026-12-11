@@ -30,7 +30,8 @@
     "backgroundShellPrevShortcut": "alt+q",
     "backgroundShellNextShortcut": "alt+e",
     "backgroundShellCloseShortcut": "alt+r",
-    "noteSaveMarkers": false
+    "noteSaveMarkers": false,
+    "toolDetails": "preview"
   },
   "compaction": {
     "version": "v1",
