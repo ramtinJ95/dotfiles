@@ -1,7 +1,7 @@
 {
   "defaultTools": ["+tool_search"],
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6-astra",
+  "defaultModel": "gpt-6.3-astra",
   "hideThinkingBlock": false,
   "defaultThinkingLevel": "high",
   "skills": [

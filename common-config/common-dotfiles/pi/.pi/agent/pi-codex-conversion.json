@@ -18,7 +18,7 @@
     "viewImageOnly": false,
     "webRunOnly": false,
     "imageGenerationOnly": false,
-    "autoReasoning": true
+    "autoReasoning": false
   },
   "ui": {
     "statusLine": true,
@@ -31,7 +31,8 @@
     "backgroundShellNextShortcut": "alt+e",
     "backgroundShellCloseShortcut": "alt+r",
     "noteSaveMarkers": false,
-    "toolDetails": "preview"
+    "toolDetails": "preview",
+    "toolkitStatusLine": true
   },
   "compaction": {
     "version": "v1",
@@ -87,11 +88,16 @@
     "daybreak": false,
     "lunaCacheKeepaliveIntervalMinutes": 2.5
   },
-  "executionMode": "code",
+  "executionMode": "vm",
   "notebook": {
     "maxHeapMiB": 4096,
     "plainCommandOutput": false,
     "journals": "week",
     "checkpointCleanup": "never"
+  },
+  "toolkitScope": {
+    "mode": "automatic",
+    "additionalProviders": [],
+    "modelOverrides": {}
   }
 }
