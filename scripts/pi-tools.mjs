@@ -1,6 +1,7 @@
 // Custom-tool TOMLs must be real files: pi-codex-conversion uses Dirent.isFile().
 // Companion scripts stay Stow links. Never patch the installed npm package.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readFileSync, readdirSync, statSync,
   readlinkSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -12,6 +13,7 @@ const toolDir = "codex-conversion-custom-tools";
 const retired = [
   `${toolDir}/herdr_agent.toml`, `${toolDir}/spawn_agent.toml`,
   `${toolDir}/herdr-agent`, `${toolDir}/spawn-agent`,
+  `${toolDir}/browser.toml`, `${toolDir}/browser`,
   "extensions/herdr-agent-state.ts",
 ];
 const stat = path => { try { return lstatSync(path); } catch (error) {
@@ -19,7 +21,8 @@ const stat = path => { try { return lstatSync(path); } catch (error) {
   throw error;
 } };
 const linkTarget = path => resolve(dirname(path), readlinkSync(path));
-const definitions = source => readdirSync(join(source, toolDir)).filter(name => name.endsWith(".toml")).sort();
+const definitions = source => stat(join(source, toolDir))
+  ? readdirSync(join(source, toolDir)).filter(name => name.endsWith(".toml")).sort() : [];
 
 function realDirectories(agent) {
   for (const path of [dirname(agent), agent, join(agent, toolDir), join(agent, "extensions")]) {
@@ -37,10 +40,15 @@ function removalPlan(path, expected, plan) {
   if (!current) return;
   if (current.isSymbolicLink() && linkTarget(path) === expected) {
     plan.push([path, false]);
+  } else if (current.isFile() && path.endsWith(`/${toolDir}/browser.toml`) &&
+      createHash("sha256").update(readFileSync(path)).digest("hex") ===
+        "d0117b1cccd266f7dce7d9fba7bd2e816557c17ee6692b487dcd205487de46c8") {
+    // pi-setup installed the last shared definition as a regular file.
+    plan.push([path, false]);
   } else if (current.isDirectory()) {
     for (const name of readdirSync(path)) removalPlan(join(path, name), join(expected, name), plan);
     plan.push([path, true]);
-  } else throw new Error(`Retired Herdr asset is not a checkout-owned link: ${path}; review it manually`);
+  } else throw new Error(`Retired Pi asset is not a checkout-owned link or known seed: ${path}; review it manually`);
 }
 
 export function syncPiTools({ agent, source }) {
@@ -71,20 +79,20 @@ export function syncPiTools({ agent, source }) {
   }
   for (const [path, directory] of removals) {
     if (directory) rmdirSync(path); else unlinkSync(path);
-    console.log(`Retired legacy Herdr asset: ${path}`);
+    console.log(`Retired legacy Pi asset: ${path}`);
   }
   if (backup) console.log(`Previous tool definitions: ${backup}`);
 }
 
 export function checkPiTools({ agent, source }) {
   realDirectories(agent);
-  const entries = readdirSync(join(agent, toolDir), { withFileTypes: true });
+  const entries = stat(join(agent, toolDir)) ? readdirSync(join(agent, toolDir), { withFileTypes: true }) : [];
   for (const entry of entries.filter(entry => entry.name.endsWith(".toml"))) {
     assert(entry.isFile(), `Undiscoverable tool definition (must be a regular file): ${entry.name}`);
   }
   const names = definitions(source);
   for (const name of names) assert(entries.some(e => e.name === name && e.isFile()), `Missing tool: ${name}`);
-  for (const name of retired) assert(!stat(join(agent, name)), `Legacy Herdr asset still installed: ${name}`);
+  for (const name of retired) assert(!stat(join(agent, name)), `Legacy Pi asset still installed: ${name}`);
   return names.map(name => name.slice(0, -5));
 }
 

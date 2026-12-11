@@ -21,7 +21,7 @@ including the settings, hooks, and skills of the agent doing the editing.
 
 - Edit the repo path, not the `$HOME` symlink; some tools refuse to write through links.
 - Herdr `config.toml`, Antigravity CLI `settings.json`, Pi `settings.json`,
-  `pi-codex-conversion.json` and `notes-compaction/settings.json`, and Codex
+  `pi-codex-conversion.json` and `pi-agent-comms.json`, and Codex
   `config.toml` are seeded once by `scripts/dotfiles` as ordinary local files.
   Editing the repo copy does not change the live file, and live edits never flow
   back here.

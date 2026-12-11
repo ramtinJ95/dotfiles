@@ -46,7 +46,7 @@ test("Pi setup: clean clone, repeat sync, local state, old links, and conflicts"
     for (const path of [".pi", ".pi/agent", ".agents", ".agents/skills"]) {
       assert.equal(lstatSync(join(home, path)).isSymbolicLink(), false, path);
     }
-    for (const name of ["settings.json", "pi-codex-conversion.json", "notes-compaction/settings.json"]) {
+    for (const name of ["settings.json", "pi-codex-conversion.json", "pi-agent-comms.json"]) {
       assert.equal(lstatSync(join(agent, name)).isSymbolicLink(), false, name);
     }
     for (const name of ["auth.json", "npm", "sessions", "trust.json", "models-store.json", "local-llm"]) {
@@ -56,12 +56,14 @@ test("Pi setup: clean clone, repeat sync, local state, old links, and conflicts"
     assert.equal(existsSync(join(home, ".config/herdr")), false);
     assert.equal(existsSync(join(home, "workspace")), false);
     assert.equal(lstatSync(join(agent, "extensions/exa-deep-research.ts")).isSymbolicLink(), true);
-    assert.equal(lstatSync(join(agent, "codex-conversion-custom-tools/browser.toml")).isFile(), true);
-    assert.equal(lstatSync(join(agent, "codex-conversion-custom-tools/browser/browser.mjs")).isSymbolicLink(), true);
-    assert.deepEqual(checkPiTools({ agent, source }), ["browser"]);
+    assert.deepEqual(checkPiTools({ agent, source }), []);
     assert.equal(lstatSync(join(agent, "shepherdr/profiles/reviewer/profile.json")).isSymbolicLink(), true);
-    assert.equal(readJSON(join(agent, "settings.json")).packages.length, 11);
-    assert.equal(readJSON(join(agent, "notes-compaction/settings.json")).normalCompaction, false);
+    const packages = readJSON(join(source, "settings.json")).packages;
+    for (const name of ["pi-browser", "pi-codex-provider", "pi-agent-comms"]) {
+      assert(packages.includes(`npm:@howaboua/${name}`));
+    }
+    assert.deepEqual(readJSON(join(agent, "settings.json")).packages, packages);
+    assert.equal(readJSON(join(agent, "pi-agent-comms.json")).notes.active, "all");
     run();
     assert.equal(existsSync(join(home, ".pi/backups")), false, "unchanged sync needs no backup");
 
@@ -78,7 +80,7 @@ test("Pi setup: clean clone, repeat sync, local state, old links, and conflicts"
     run();
     assert.equal(readJSON(join(agent, "settings.json")).theme, "local-theme");
     assert.equal(readJSON(join(agent, "settings.json")).machineOnly, true);
-    assert.equal(readJSON(join(agent, "settings.json")).packages.length, 11);
+    assert.deepEqual(readJSON(join(agent, "settings.json")).packages, packages);
     assert.equal(readJSON(join(agent, "pi-codex-conversion.json")).voice.inputDevice, "local-input");
     assert.equal(readFileSync(join(agent, "auth.json"), "utf8"), "local-private-fixture");
     assert.equal(readFileSync(join(agent, "sessions/keep"), "utf8"), "session-fixture");
@@ -146,7 +148,7 @@ copyFileSync(join(process.env.HOME, ".local/state/omarchy/current/theme/pi.json"
     mkdirSync(foreign);
     symlinkSync(join(home, ".pi"), join(foreign, ".pi"));
     assert.throws(() => run(foreign), /Foreign directory link/);
-    console.log("Verified clean/legacy setup, idempotence, pinned package list, runtime isolation, and conflict refusal.");
+    console.log("Verified clean/legacy setup, idempotence, package list, runtime isolation, and conflict refusal.");
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 });
 
@@ -156,43 +158,48 @@ test("tool migration: discoverable files, backups, retired adapters and ownershi
     const source = join(scratch, "checkout/.pi/agent");
     const agent = join(scratch, "home/.pi/agent");
     const tools = "codex-conversion-custom-tools";
-    const definition = 'usage = "await tools.browser(args)"\ncommand = "./browser/browser.mjs"\n';
-    put(join(source, tools, "browser.toml"), definition);
+    const definition = 'usage = "await tools.sample(args)"\ncommand = "./sample/sample.mjs"\n';
+    put(join(source, tools, "sample.toml"), definition);
     mkdirSync(join(agent, tools), { recursive: true });
-    symlinkSync(join(source, tools, "browser.toml"), join(agent, tools, "browser.toml"));
+    symlinkSync(join(source, tools, "sample.toml"), join(agent, tools, "sample.toml"));
     // A real path existing behind a symlink is not enough for adapter discovery.
     assert.throws(() => checkPiTools({ agent, source }), /Undiscoverable/);
     for (const name of [`${tools}/spawn_agent.toml`, `${tools}/herdr_agent.toml`,
       `${tools}/spawn-agent/spawn-agent.mjs`, `${tools}/herdr-agent/herdr-agent.mjs`,
-      "extensions/herdr-agent-state.ts"]) {
+      `${tools}/browser.toml`, `${tools}/browser/browser.mjs`, "extensions/herdr-agent-state.ts"]) {
       mkdirSync(dirname(join(agent, name)), { recursive: true });
       symlinkSync(join(source, name), join(agent, name)); // source was removed by git pull
     }
     put(join(agent, "sessions/keep"), "runtime");
     syncPiTools({ agent, source });
-    assert.deepEqual(checkPiTools({ agent, source }), ["browser"]);
-    assert.equal(readFileSync(join(agent, tools, "browser.toml"), "utf8"), definition);
-    assert.equal(lstatSync(join(agent, tools, "browser.toml")).isFile(), true);
+    assert.deepEqual(checkPiTools({ agent, source }), ["sample"]);
+    assert.equal(readFileSync(join(agent, tools, "sample.toml"), "utf8"), definition);
+    assert.equal(lstatSync(join(agent, tools, "sample.toml")).isFile(), true);
     assert.equal(readFileSync(join(agent, "sessions/keep"), "utf8"), "runtime");
     const backups = join(dirname(agent), "backups");
     const saved = readdirSync(backups);
     assert.equal(saved.length, 1);
-    assert.equal(readFileSync(join(backups, saved[0], "browser.toml"), "utf8"), definition);
+    assert.equal(readFileSync(join(backups, saved[0], "sample.toml"), "utf8"), definition);
     syncPiTools({ agent, source });
     assert.deepEqual(readdirSync(backups), saved, "unchanged sync is idempotent");
 
-    // A conflicting retired file must stop the whole plan, before browser sync.
+    // A conflicting retired file must stop the whole plan, before sample sync.
     put(join(agent, tools, "herdr_agent.toml"), "personal tool");
-    put(join(source, tools, "browser.toml"), definition + "defer_loading = true\n");
+    put(join(source, tools, "sample.toml"), definition + "defer_loading = true\n");
     assert.throws(() => syncPiTools({ agent, source }), /not a checkout-owned link/);
-    assert.equal(readFileSync(join(agent, tools, "browser.toml"), "utf8"), definition);
+    assert.equal(readFileSync(join(agent, tools, "sample.toml"), "utf8"), definition);
     assert.equal(readFileSync(join(agent, tools, "herdr_agent.toml"), "utf8"), "personal tool");
     rmSync(join(agent, tools, "herdr_agent.toml"));
 
-    // A foreign browser definition is never adopted or rewritten.
+    put(join(agent, tools, "browser.toml"), "personal browser");
+    assert.throws(() => syncPiTools({ agent, source }), /review it manually/);
+    assert.equal(readFileSync(join(agent, tools, "browser.toml"), "utf8"), "personal browser");
     rmSync(join(agent, tools, "browser.toml"));
+
+    // A foreign sample definition is never adopted or rewritten.
+    rmSync(join(agent, tools, "sample.toml"));
     put(join(scratch, "foreign.toml"), "foreign");
-    symlinkSync(join(scratch, "foreign.toml"), join(agent, tools, "browser.toml"));
+    symlinkSync(join(scratch, "foreign.toml"), join(agent, tools, "sample.toml"));
     assert.throws(() => syncPiTools({ agent, source }), /Foreign tool link/);
     assert.equal(readFileSync(join(scratch, "foreign.toml"), "utf8"), "foreign");
   } finally { rmSync(scratch, { recursive: true, force: true }); }
@@ -205,18 +212,18 @@ test("installed adapter: valid discovery, disabled definition and missing script
   try {
     const agent = join(scratch, "home/.pi/agent"), source = join(scratch, "source");
     const tools = "codex-conversion-custom-tools";
-    const definition = 'usage = "await tools.browser(args)"\ncommand = "./browser/browser.mjs"\n';
-    put(join(source, tools, "browser.toml"), definition);
+    const definition = 'usage = "await tools.sample(args)"\ncommand = "./sample/sample.mjs"\n';
+    put(join(source, tools, "sample.toml"), definition);
     syncPiTools({ agent, source });
-    put(join(agent, tools, "browser/browser.mjs"), "// fixture: never executed\n");
+    put(join(agent, tools, "sample/sample.mjs"), "// fixture: never executed\n");
     symlinkSync(join(homedir(), ".pi/agent/npm"), join(agent, "npm"));
     const options = { agent, source, sdk: resolve(process.env.PI_TEST_SDK) };
     const result = await verifyPiToolDiscovery(options);
-    assert.deepEqual(result.tools.map(tool => tool.name), ["browser"]);
-    put(join(agent, tools, "browser.toml"), 'usage = "test"\ncommand = 42\n');
+    assert.deepEqual(result.tools.map(tool => tool.name), ["sample"]);
+    put(join(agent, tools, "sample.toml"), 'usage = "test"\ncommand = 42\n');
     await assert.rejects(verifyPiToolDiscovery(options), /command must be a non-empty string/);
-    put(join(agent, tools, "browser.toml"), definition);
-    rmSync(join(agent, tools, "browser/browser.mjs"));
+    put(join(agent, tools, "sample.toml"), definition);
+    rmSync(join(agent, tools, "sample/sample.mjs"));
     await assert.rejects(verifyPiToolDiscovery(options), /ENOENT|Missing tool script/);
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 });

@@ -2,7 +2,7 @@
 // Install only Pi/shared agent inputs, without touching desktop/platform packages.
 import { execFileSync } from "node:child_process";
 import { chmodSync, copyFileSync, lstatSync, mkdirSync, readFileSync,
-  readdirSync, realpathSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+  readdirSync, readlinkSync, realpathSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,10 +13,10 @@ const common = join(repo, "common-config/common-dotfiles");
 const home = realpathSync(homedir());
 const agent = join(home, ".pi/agent");
 const source = join(common, "pi/.pi/agent");
-const coreVersion = "1.5.0";
+const coreVersion = "1.9.1";
 const args = process.argv.slice(2);
 if (args.includes("--help")) {
-  console.log("Usage: scripts/pi-setup [--config-only]\nInstalls pinned Pi and extensions; synchronizes portable settings with backups.\n--config-only: link/sync configuration without installing or running Pi.");
+  console.log("Usage: scripts/pi-setup [--config-only]\nInstalls pinned Pi and configured extensions; synchronizes portable settings with backups.\n--config-only: link/sync configuration without installing or running Pi.");
   process.exit(0);
 }
 if (args.some(arg => arg !== "--config-only")) throw new Error("Unknown option; use --help");
@@ -25,6 +25,7 @@ if (major < 22 || (major === 22 && minor < 19)) throw new Error("Node >=22.19 is
 if (process.env.PI_CODING_AGENT_DIR && resolve(process.env.PI_CODING_AGENT_DIR) !== agent) {
   throw new Error("Unset PI_CODING_AGENT_DIR: this setup manages ~/.pi/agent only");
 }
+process.env.PI_CODING_AGENT_DIR = agent;
 const run = (cmd, argv, options = {}) => execFileSync(cmd, argv, {
   cwd: home, stdio: "inherit", timeout: 300_000, ...options,
 });
@@ -48,8 +49,8 @@ function merge(local, shared) {
 function unfold(path, expected) {
   const current = stat(path);
   if (current?.isSymbolicLink()) {
-    if (linkTarget(path) !== expected) throw new Error(`Foreign directory link: ${path}; migrate it explicitly`);
-    const children = readdirSync(expected);
+    if (resolve(dirname(path), readlinkSync(path)) !== expected) throw new Error(`Foreign directory link: ${path}; migrate it explicitly`);
+    const children = stat(expected) ? readdirSync(expected) : [];
     unlinkSync(path);
     mkdirSync(path, { mode: 0o700 });
     for (const child of children) symlinkSync(relative(path, join(expected, child)), join(path, child));
@@ -62,6 +63,7 @@ run("stow", ["--version"], { stdio: "ignore" });
 if (!args.includes("--config-only")) run("npm", ["--version"], { stdio: "ignore" });
 unfold(join(home, ".pi"), join(common, "pi/.pi"));
 unfold(agent, source);
+// Old installs can have a folded Notes directory containing a live database.
 unfold(join(agent, "notes-compaction"), join(source, "notes-compaction"));
 unfold(join(agent, "extensions"), join(source, "extensions"));
 unfold(join(agent, "codex-conversion-custom-tools"), join(source, "codex-conversion-custom-tools"));
@@ -71,7 +73,7 @@ run("stow", ["--simulate", "--restow", "--no-folding", "-d", common, "-t", home,
 syncPiTools({ agent, source });
 
 let backup;
-for (const name of ["settings.json", "pi-codex-conversion.json", "notes-compaction/settings.json"]) {
+for (const name of ["settings.json", "pi-codex-conversion.json", "pi-agent-comms.json"]) {
   const target = join(agent, name);
   const seed = join(source, name);
   const current = stat(target);
@@ -135,8 +137,10 @@ if (!args.includes("--config-only")) {
   } finally { clearTimeout(timeout); }
   const loaded = loader.getExtensions();
   if (loaded.errors.length) throw new Error(`Extension loading failed: ${JSON.stringify(loaded.errors)}`);
-  if (!loaded.extensions.some(extension => extension.tools.has("agents"))) {
-    throw new Error("Herdr Core agents tool is missing from the loaded extensions");
+  for (const tool of ["agents", "browser"]) {
+    if (!loaded.extensions.some(extension => extension.tools.has(tool))) {
+      throw new Error(`Missing tool in loaded extensions: ${tool}`);
+    }
   }
   await verifyPiToolDiscovery({ agent, source, sdk: join(prefix,
     "lib/node_modules/@earendil-works/pi-coding-agent/dist/index.js") });

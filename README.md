@@ -35,7 +35,7 @@ See [arch-config/arch-dotfiles/README.md](arch-config/arch-dotfiles/README.md) f
 ### Pi only (Arch or macOS)
 
 To replicate Pi without installing desktop dotfiles, run `scripts/pi-setup`.
-It installs the pinned Pi runtime/extensions, links shared agent assets, and
+It installs the pinned Pi runtime and configured extensions, links shared agent assets, and
 syncs portable settings and discoverable custom-tool files with backups.
 Agent coordination uses Herdr Core's `agents` tool; window changes use `herdr-app`.
 See [Pi setup](common-config/README.md#pi-setup)

@@ -234,7 +234,7 @@ seed_native_config() {
 
 seed_pi_configs() {
     local name
-    for name in settings.json pi-codex-conversion.json notes-compaction/settings.json; do
+    for name in settings.json pi-codex-conversion.json pi-agent-comms.json; do
         seed_native_config "$COMMON_DIR/pi/.pi/agent/$name" "$HOME/.pi/agent/$name"
     done
     # Custom-tool discovery does not follow file symlinks. Restow keeps local

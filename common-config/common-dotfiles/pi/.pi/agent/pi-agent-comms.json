@@ -1,0 +1,10 @@
+{
+  "notes": {
+    "active": "all",
+    "normalCompaction": false,
+    "shareSubagentContext": false,
+    "newWindowRequests": "unrestricted",
+    "idleMinutes": 0,
+    "taskBoundaryReminder": 0
+  }
+}

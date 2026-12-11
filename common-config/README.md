@@ -66,14 +66,16 @@ The same script works on macOS with Node/npm and GNU Stow installed. Add
 `~/.local/bin` first on your shell's PATH permanently. Close Pi sessions before
 syncing settings on an existing machine, so they cannot overwrite the update.
 
-The script installs **Pi 1.5.0** under `~/.local` without sudo and installs the
-exact extension versions in the shared `settings.json`, including the Herdr Core
-Shepherdr prerelease and notes-compaction. It links **only** the `agents` and `pi`
+The script installs **Pi 1.9.1** under `~/.local` without sudo. The
+`@howaboua` extensions follow stable npm releases together via
+`pi update --extensions`; the `@ramtinj95` extensions retain their pins.
+Codex Conversion provides tools, Codex Provider handles transport and OpenAI
+settings, and Agent Comms provides Notes. It links **only** the `agents` and `pi`
 packages; it does not install the old Herdr TUI, desktop settings, or Mac local
 LLM servers. Package installation failures stop the command rather than silently
 skipping an extension. Individual install commands have a five-minute timeout.
 It also loads the installed extensions through Pi's resource loader, requires
-the Core `agents` tool, and checks custom tools through the installed adapter's
+the Core `agents` and upstream `browser` tools, and checks custom tools through the installed adapter's
 actual discovery/parser. Loading, missing-tool and disabled-tool errors fail
 setup without making a model request.
 
@@ -88,11 +90,12 @@ capabilities need their own local prerequisites:
   `herdr_agent` and the TUI state hook are no longer installed.
 - Claude delegation: install and authenticate Claude Code separately.
 - Exa tools: set `EXA_API_KEY` (Arch cannot use this Mac's Keychain entry).
-- Semantic browser tools: set `TYPESAFE_API_KEY` and use an existing CDP-enabled
-  browser. Remote host aliases/paths in the browser integration need per-machine
-  setup; see its [README](common-dotfiles/pi/.pi/agent/codex-conversion-custom-tools/browser/README.md).
-- Atuin history and voice: install Atuin/audio prerequisites separately; choose
-  local audio devices rather than copying macOS CoreAudio IDs.
+- [Pi Browser](https://github.com/IgorWarzocha/howaboua-agent-stuff/tree/main/packages/pi-browser):
+  enable remote debugging in a Chrome-family browser. Use `tools.browser()` for
+  actions and `/browser` for machine-specific SSH aliases. No TypeSafe key or
+  custom browser TOML is needed. The old semantic query/verify actions are gone.
+- Atuin history needs Atuin. Voice is now an optional separate package
+  (`@howaboua/pi-live-voice`), not included in this setup.
 
 ### Updating and ownership
 
@@ -117,8 +120,9 @@ See [work/café looks](herdr-app/mods/appearance/README.md).
 Custom-tool `*.toml` definitions are **regular local files**, not Stow links:
 the adapter's discovery ignores file symlinks. Their companion scripts remain
 linked. Setup syncs definitions from the checkout with private backups under
-`~/.pi/backups/tools-*`, and removes only checkout-owned legacy Herdr adapter
-links. Foreign links or locally copied legacy adapters stop migration for review.
+`~/.pi/backups/tools-*`, and removes checkout-owned legacy Herdr and browser
+links and the unmodified final browser TOML seed. Locally modified copies stop
+migration for review; move them outside the tool directory before retrying.
 For a targeted repair without Stow, package installs or settings changes:
 
 ```bash
@@ -133,7 +137,7 @@ Use the SDK path for the Pi you actually run (Homebrew may install it under
 use full setup for a legacy folded-directory migration. After changing
 extensions or global instructions, restart Pi sessions to load the new setup.
 
-`settings.json`, `pi-codex-conversion.json`, and `notes-compaction/settings.json`
+`settings.json`, `pi-codex-conversion.json`, and `pi-agent-comms.json`
 are writable **local files** on both platforms. Ordinary `scripts/dotfiles
 stow/restow` only seeds missing files; it does not overwrite local changes.
 The same seed-only rule applies to custom-tool TOMLs. To publish changes made
