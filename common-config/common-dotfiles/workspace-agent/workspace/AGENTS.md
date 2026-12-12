@@ -35,3 +35,7 @@
 * Match validation to the changed behavior and established workflow. Reuse existing harnesses and add focused regression coverage; do not add a CI workflow, service, documentation hierarchy, or separate testing framework unless necessary for the requested outcome or explicitly agreed. Keep unrelated branch content out of the deliverable.
 * When asked to babysit a PR, follow checks and review feedback until only the stated human gate remains, or report a concrete blocker. Do not infer permission to merge.
 * When asked to verify deployment, follow the release chain through the deployed version and affected behavior. Merged code or a green intermediate job is not completion.
+* If the PR is in the intric-monorepo repo and touches infra, i.e needing infra
+  owner review then in github ask for review directly from jontpan. Also if
+fixing comments in there make sure to re-ask for review once you have dealt with
+the comments on the PR.
