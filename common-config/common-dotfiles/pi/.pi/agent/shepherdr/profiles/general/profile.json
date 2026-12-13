@@ -1,6 +1,6 @@
 {
 	"description": "General implementation",
-	"model": "openai-codex/gpt-6.1-sol",
+	"model": "openai-codex/gpt-6.3-astra",
 	"thinking": "high",
 	"prompt": "prompt.md",
 	"accepts": [],

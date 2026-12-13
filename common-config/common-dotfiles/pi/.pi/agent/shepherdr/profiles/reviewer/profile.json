@@ -1,7 +1,7 @@
 {
 	"description": "Read-only review",
 	"blocking": true,
-	"model": "openai-codex/gpt-6.1-sol",
+	"model": "openai-codex/gpt-6.3-astra",
 	"thinking": "high",
 	"prompt": "prompt.md",
 	"prepare": "prepare.mjs",
