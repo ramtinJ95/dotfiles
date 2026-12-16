@@ -19,6 +19,8 @@ arch-config/arch-dotfiles/claude/.claude/skills/synced/
 arch-config/arch-dotfiles/claude/.claude/tasks/
 arch-config/arch-dotfiles/claude/.claude/telemetry/
 arch-config/arch-dotfiles/claude/.claude/teams/session-*/
+arch-config/arch-dotfiles/claude/.claude/themes/omarchy.json
+arch-config/arch-dotfiles/k9s/.config/k9s/skins/omarchy.yaml
 arch-config/arch-dotfiles/claude/.claude/usage-data/
 common-config/common-dotfiles/herdr/.config/herdr/*.log
 common-config/common-dotfiles/herdr/.config/herdr/*.sock

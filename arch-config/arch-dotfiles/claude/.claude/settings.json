@@ -86,7 +86,7 @@
   "autoMemoryEnabled": false,
   "autoDreamEnabled": false,
   "skipDangerousModePermissionPrompt": true,
-  "theme": "custom:cosy",
+  "theme": "custom:omarchy",
   "editorMode": "vim",
   "switchModelsOnFlag": false,
   "autoMode": {
