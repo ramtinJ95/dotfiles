@@ -63,10 +63,16 @@
           "id": "omarchy.tailscale"
         },
         {
+          "id": "omarchy.camera"
+        },
+        {
           "id": "omarchy.agents"
         },
         {
           "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.mv7plus"
         },
         {
           "id": "omarchy.network"
@@ -93,5 +99,19 @@
     "screensaver": 150
   },
   "plugins": [],
-  "version": 1
+  "version": 1,
+  "dock": {
+    "position": "bottom",
+    "background": "auto",
+    "pinned": [
+      "folio",
+      "omarchy-browser",
+      "omarchy-terminal",
+      "omarchy-agent",
+      "omacalc",
+      "omawrite",
+      "cliamp",
+      "Game Vibes"
+    ]
+  }
 }
