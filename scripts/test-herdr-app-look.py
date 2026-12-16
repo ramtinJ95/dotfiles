@@ -60,7 +60,7 @@ class AppearanceTests(unittest.TestCase):
             self.active = options["as"]
         elif args[1] == "mod.clone":
             shutil.copytree(self.home / "mods" / options["name"], self.home / "mods" / options["as"])
-            self.put(f'mods/{options["as"]}/mod.json', {"cloned_from": {"name": "tabs"}})
+            self.put(f'mods/{options["as"]}/mod.json', {"cloned_from": {"name": options["name"]}})
         else:
             self.fail(f"unexpected app command: {args}")
         return {"ok": True}
@@ -94,6 +94,59 @@ class AppearanceTests(unittest.TestCase):
         look.configure(self.home, self.command)
         self.assertEqual(self.snapshot(), first, "rerun must not rewrite files")
         self.assertFalse(any(call[0] == "do" for call in self.calls))
+
+    def use_sheet_tabs(self):
+        """herdr-app 0.1.20+: the shipped main layout's tabs block uses sheet-tabs."""
+        layout = json.loads((self.home / "layouts/main.json").read_text())
+        layout["children"][0]["content"]["mod"] = "sheet-tabs"
+        self.put("layouts/main.json", layout)
+        self.put("mods/sheet-tabs/mod.json", {"title": "Sheet tabs"})
+        (self.home / "mods/sheet-tabs/main.js").write_text(
+            "export default class Tabs {\n  init(_props, cx) {\n    if (props()?.hidden) {\n      return;\n    }\n"
+            + look.SHEET_INIT + "  }\n  render(cx) {\n    const t = theme();\n" + look.SHEET_RENDER
+            + "    return element;\n  }\n}\n")
+
+    def test_sheet_tabs_clean_machine_and_repeat_install(self):
+        self.use_sheet_tabs()
+        original = self.snapshot()
+        look.configure(self.home, self.command)
+        self.assertEqual(self.active, "main-personal")
+        layout = json.loads((self.home / "layouts/main-personal.json").read_text())
+        self.assertEqual(layout["children"][0]["content"]["mod"], "focus-tabs")
+        self.assertIn(look.SLOT, layout["floating"])
+        code = (self.home / "mods/focus-tabs/main.js").read_text()
+        for hook in (look.NAV_IMPORT, look.SHEET_NAV_INIT, look.SHEET_NAV_RENDER):
+            self.assertIn(hook, code)
+        # The overflow popup returns before navigation starts, so only the bar hosts it.
+        self.assertLess(code.index("return;"), code.index("new NavigationController"))
+        self.assertLess(code.index("renderMenu"), code.index("navigation.observe"))
+        for path in ["layouts/main.json", "mods/sheet-tabs/main.js"]:
+            self.assertEqual(self.snapshot()[path], original[path], path)
+        first = self.snapshot()
+        self.calls.clear()
+        look.configure(self.home, self.command)
+        self.assertEqual(self.snapshot(), first, "rerun must not rewrite files")
+        self.assertFalse(any(call[0] == "do" for call in self.calls))
+
+    def test_focus_tabs_from_other_base_fails_without_changes(self):
+        self.use_sheet_tabs()
+        directory = self.home / "mods/focus-tabs"
+        shutil.copytree(self.home / "mods/tabs", directory)
+        self.put("mods/focus-tabs/mod.json", {"cloned_from": {"name": "tabs"}})
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "clone of tabs but this layout uses sheet-tabs"):
+            look.configure(self.home, self.command)
+        self.assertEqual(before, self.snapshot())
+
+    def test_sheet_tabs_lifecycle_change_fails_explicitly(self):
+        self.use_sheet_tabs()
+        source = (self.home / "mods/sheet-tabs/main.js").read_text()
+        hooked = look.navigation_sheet_tabs(source)
+        self.assertEqual(look.navigation_sheet_tabs(hooked), hooked)
+        with self.assertRaisesRegex(ValueError, "sheet-tabs lifecycle changed"):
+            look.navigation_sheet_tabs(source.replace(look.SHEET_RENDER, ""))
+        with self.assertRaisesRegex(ValueError, "incomplete navigation"):
+            look.navigation_sheet_tabs(hooked.replace(look.SHEET_NAV_RENDER, look.SHEET_RENDER))
 
     def test_existing_custom_layout_is_kept(self):
         self.active = "my-work"
