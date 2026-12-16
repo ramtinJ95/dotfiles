@@ -109,7 +109,7 @@ ssh_auth() {
   fi
 }
 
-. "$HOME/.local/share/../bin/env"
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
 export PATH="$HOME/.cargo/bin:$PATH"
 
 # zsh-style autosuggestions + syntax highlighting (https://github.com/ramtinJ95/inkline)
@@ -120,7 +120,7 @@ if [[ $- == *i* ]]; then
     echo "inkline not installed: run scripts/dotfiles install-inkline arch in the dotfiles repo" >&2
   fi
 fi
-. "$HOME/.cargo/env"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
 
 # Antigravity CLI
