@@ -1,17 +1,20 @@
 {
   "bar": {
-    "centerAnchor": "omarchy.clock",
     "layout": {
       "center": [
-        {
-          "id": "omarchy.indicators"
-        },
         {
           "format": "dddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
-        },
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
         {
           "cities": [
             {
@@ -47,8 +50,6 @@
           "id": "omarchy.system-update"
         }
       ],
-      "centerBegin": [],
-      "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
