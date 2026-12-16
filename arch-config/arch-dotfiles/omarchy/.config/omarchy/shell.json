@@ -13,7 +13,6 @@
           "verticalFormat": "HH\n—\nmm"
         },
         {
-          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "Stockholm",
@@ -35,7 +34,8 @@
               "name": "New York",
               "zone": "America/New_York"
             }
-          ]
+          ],
+          "id": "omarchy.elsewhen"
         },
         {
           "id": "omarchy.keyboard-layout"
@@ -47,6 +47,8 @@
           "id": "omarchy.system-update"
         }
       ],
+      "centerBegin": [],
+      "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
@@ -87,21 +89,12 @@
           "id": "omarchy.power"
         }
       ],
-      "centerBegin": [],
-      "centerEnd": [],
       "tray": []
     },
     "position": "top",
     "transparent": false
   },
-  "idle": {
-    "lock": 151,
-    "screensaver": 150
-  },
-  "plugins": [],
-  "version": 1,
   "dock": {
-    "position": "bottom",
     "background": "auto",
     "pinned": [
       "folio",
@@ -112,6 +105,14 @@
       "omawrite",
       "cliamp",
       "Game Vibes"
-    ]
-  }
+    ],
+    "position": "bottom",
+    "visibility": "off"
+  },
+  "idle": {
+    "lock": 151,
+    "screensaver": 150
+  },
+  "plugins": [],
+  "version": 1
 }
