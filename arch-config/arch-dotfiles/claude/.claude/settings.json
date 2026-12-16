@@ -55,7 +55,9 @@
     "code-review@claude-plugins-official": false,
     "notes-compaction@claude-mods": true,
     "shepherdr@claude-mods": true,
-    "pstack@cursor-plugins": true
+    "pstack@cursor-plugins": true,
+    "review-pane@claude-mods": true,
+    "nexus@claude-mods": true
   },
   "extraKnownMarketplaces": {
     "claude-mods": {
