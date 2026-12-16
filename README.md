@@ -225,7 +225,7 @@ dotfiles/
 
 - **Backup your existing configurations** before installing
 - Some macOS preferences require logout/restart to take effect
-- Arch TLP configuration requires sudo to install system files
+- Arch TLP configuration is copied to `/etc` with sudo, not stowed (see the Arch README)
 - Review scripts before running automated installers
 
 ## License

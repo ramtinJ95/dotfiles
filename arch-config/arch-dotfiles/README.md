@@ -33,12 +33,8 @@ scripts/dotfiles doctor
 # Install shared and Arch user-level packages
 scripts/dotfiles stow arch
 
-# Install Arch system-level packages
-sudo scripts/dotfiles stow arch-system
-
 # Restow after package moves or config updates
 scripts/dotfiles restow arch
-sudo scripts/dotfiles restow arch-system
 ```
 
 Use raw Stow for one-off package work:
@@ -80,9 +76,31 @@ omarchy-hook theme-set "$(cat ~/.local/state/omarchy/current/theme.name)"
 The `theme-set` hook regenerates the kitty tab bar, tmux status line,
 Starship palette and Yazi flavor from the active theme's `colors.toml`.
 
+## TLP
+
+`tlp/etc/tlp.conf` targets TLP 1.11 (PRF/BAL/SAV profiles) and only holds
+non-default settings. `tlp-pd` replaces Omarchy's power-profiles-daemon and
+provides the same D-Bus API; Omarchy's power menu calls `powerprofilesctl`, so
+point that at `tlpctl`:
+
+```bash
+sudo systemctl disable --now power-profiles-daemon.service
+sudo pacman -Rdd omarchy-power-profiles-daemon
+sudo pacman -S --needed tlp tlp-pd
+sudo ln -sfn /usr/bin/tlpctl /usr/local/bin/powerprofilesctl
+sudo install -m 644 arch-config/arch-dotfiles/tlp/etc/tlp.conf /etc/tlp.conf
+sudo systemctl enable --now tlp.service tlp-pd.service
+sudo tlp setcharge
+```
+
+Re-run the `install` line after editing `tlp.conf`, then
+`sudo systemctl restart tlp.service`.
+
 ## Notes
 
-- The `tlp/` package contains system-wide configuration and uses `packages/arch-system.txt`
+- The `tlp/` package is system-wide and is **copied**, not stowed: `tlp.service`
+  runs with `ProtectHome=yes`, so an `/etc/tlp.conf` symlink into `$HOME` is
+  unreadable and TLP refuses to start. See [TLP](#tlp) below.
 - All other packages will create symlinks in your `~/.config/` or home directory
 - The `codex/` package uses `.stow-local-ignore` so stow only links `~/.codex/AGENTS.md`, `~/.codex/agents/`, `~/.codex/agents_config.toml`, and `~/.codex/prompts/`; keep `~/.codex/config.toml`, `~/.codex/skills`, and runtime/state files local for now
 - Make sure to backup your existing configurations before using stow
