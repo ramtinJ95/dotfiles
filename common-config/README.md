@@ -66,7 +66,7 @@ The same script works on macOS with Node/npm and GNU Stow installed. Add
 `~/.local/bin` first on your shell's PATH permanently. Close Pi sessions before
 syncing settings on an existing machine, so they cannot overwrite the update.
 
-The script installs **Pi 1.9.1** under `~/.local` without sudo. The
+The script installs **Pi 1.10.0** under `~/.local` without sudo. The
 `@howaboua` extensions follow stable npm releases together via
 `pi update --extensions`; the `@ramtinj95` extensions retain their pins.
 Codex Conversion provides tools, Codex Provider handles transport and OpenAI

@@ -13,7 +13,7 @@ const common = join(repo, "common-config/common-dotfiles");
 const home = realpathSync(homedir());
 const agent = join(home, ".pi/agent");
 const source = join(common, "pi/.pi/agent");
-const coreVersion = "1.9.1";
+const coreVersion = "1.10.0";
 const args = process.argv.slice(2);
 if (args.includes("--help")) {
   console.log("Usage: scripts/pi-setup [--config-only]\nInstalls pinned Pi and configured extensions; synchronizes portable settings with backups.\n--config-only: link/sync configuration without installing or running Pi.");
