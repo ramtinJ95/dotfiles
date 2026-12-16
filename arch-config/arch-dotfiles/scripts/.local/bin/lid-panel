@@ -1,0 +1,33 @@
+#!/bin/bash
+# Lid switch handler for running this laptop with its lid closed (Nexus node).
+# Wraps Omarchy's own handlers, which lock and handle clamshell, and also turns
+# the internal panel off while the lid is closed and no external display is on.
+# Omarchy's idle never powers the panel down (its screensaver keeps it lit).
+# Whether the machine stays up is logind's call: Omarchy ignores the lid on
+# external power and suspends on battery, unless the machine sets
+# HandleLidSwitch=ignore (the E16 node does, in logind.conf.d/40-lid-node.conf).
+set -u
+
+panel() {
+  local internal
+  internal=$(omarchy-hyprland-monitor-laptop)
+  [[ -n $internal ]] || return 0
+  hyprctl dispatch "hl.dsp.dpms({ action = \"$1\", monitor = \"$internal\" })" >/dev/null
+}
+
+case "${1:-}" in
+  close)
+    omarchy-system-lid-close
+    if omarchy-hw-laptop-closed && ! omarchy-hw-external-monitors; then
+      panel disable
+    fi
+    ;;
+  open)
+    panel enable
+    omarchy-system-lid-open
+    ;;
+  *)
+    echo "usage: lid-panel close|open" >&2
+    exit 2
+    ;;
+esac

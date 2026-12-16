@@ -55,3 +55,8 @@ o.bind("ALT + BACKSPACE", nil, hl.dsp.send_shortcut({ mods = "", key = "BackSpac
 -- Lock and suspend
 o.bind("SUPER + SHIFT + L", "Lock screen", "omarchy-system-lock")
 o.bind("SUPER + SHIFT + ALT + L", "Suspend", "systemctl suspend")
+
+-- Lid: Omarchy's handlers, plus the internal panel off while the lid is closed,
+-- so the laptop can run closed as a Nexus node (lid-panel in ~/.local/bin).
+o.rebind("switch:on:Lid Switch", nil, "lid-panel close", { locked = true })
+o.rebind("switch:off:Lid Switch", nil, "lid-panel open", { locked = true })
