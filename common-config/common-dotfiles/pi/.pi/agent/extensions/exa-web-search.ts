@@ -1,4 +1,7 @@
 import { defineTool, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { Type } from "typebox";
 
 import { loadExaConfig } from "./exa-deep-research.ts";
@@ -96,7 +99,12 @@ const webSearchTool = defineTool({
 	},
 });
 
+// Omarchy links its own Pi package (with a web_search tool) into
+// ~/.pi/agent/extensions/omarchy; Pi refuses duplicate tool names, so defer to it.
+const OMARCHY_WEB_SEARCH = join(homedir(), ".pi/agent/extensions/omarchy/extensions/web-search.ts");
+
 export default function exaWebSearchExtension(pi: ExtensionAPI) {
+	if (existsSync(OMARCHY_WEB_SEARCH)) return;
 	pi.registerTool(webSearchTool);
 
 	// Registered tools start active, so this must also deactivate on non-matching
