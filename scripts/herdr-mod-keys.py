@@ -15,6 +15,8 @@ import tempfile
 
 
 def main(app_path, mod_paths):
+    # A keys.json linked from dotfiles is rewritten in place: replacing the link would drop it.
+    app_path = os.path.realpath(app_path)
     with open(app_path, encoding="utf-8") as f:
         app = json.load(f)
     added = []
