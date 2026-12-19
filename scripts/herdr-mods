@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sets up the Herdr app on this machine, macOS or Linux: clones or fast-forwards herdr-stuff, links each mod into
 # ~/.config/herdr-app/mods, merges each mod's keys.json and common-config/herdr-app/keys.json (personal bindings) into
-# the app's keys.json, installs dotfiles' appearance and prefix navigation,
+# the app's keys.json (on Linux a link to arch-config/herdr-app/keys.json), installs dotfiles' appearance and prefix navigation,
 # and on Omarchy makes the app follow the Omarchy theme and font.
 set -u
 
@@ -22,9 +22,10 @@ Usage: scripts/herdr-mods install
 Clones or fast-forwards herdr-stuff (HERDR_STUFF_DIR, default ~/personal/herdr-stuff),
 links each of its mods into ~/.config/herdr-app/mods, and adds each mod's keys.json
 bindings and common-config/herdr-app/keys.json to ~/.config/herdr-app/keys.json without
-replacing a key you already use. Installs theme-following chrome and an accent-colored
-active-tab outline plus Ctrl-f navigation in the current main-style layout
-(cloning the shipped main layout).
+replacing a key you already use. On Linux, keys.json is first linked to
+arch-config/herdr-app/keys.json (a differing file is kept as keys.json.pre-dotfiles-<time>).
+Installs theme-following chrome and an accent-colored active-tab outline plus Ctrl-f
+navigation in the current main-style layout (cloning the shipped main layout).
 Keep the Herdr app open during setup. On Omarchy it also applies the theme and font.
 EOF
 }
@@ -104,6 +105,35 @@ apply_omarchy_look() {
     fi
 }
 
+# Linux only: the app's keys.json becomes a link to dotfiles' whole Linux keymap, because an Omarchy update replaces an
+# ordinary keys.json with its own default and leaves a link alone. A file that differs from the keymap is kept as a
+# backup beside the link; a link to anywhere else is reported, never replaced.
+link_linux_keys() {
+    [[ "$(uname -s)" == Linux ]] || return 0
+    local dir source backup
+    local target="$APP_HOME/keys.json"
+    dir="$(cd "$SCRIPT_DIR/../arch-config/herdr-app" 2>/dev/null && pwd)" \
+        || { fail "arch-config/herdr-app is missing from this checkout"; return 1; }
+    source="$dir/keys.json"
+    [[ -f "$source" ]] || { fail "$source is missing"; return 1; }
+    if [[ -L "$target" ]]; then
+        if [[ "$target" -ef "$source" ]]; then
+            pass "keys.json linked from dotfiles"
+            return 0
+        fi
+        fail "$target links to $(readlink "$target"); remove it to link $source"
+        return 1
+    fi
+    if ! cmp -s "$target" "$source"; then
+        backup="$target.pre-dotfiles-$(date +%Y%m%d%H%M%S)"
+        cp -p "$target" "$backup" || { fail "could not back up $target"; return 1; }
+        info "keys.json differed from dotfiles; kept as $backup"
+    fi
+    # Link beside the file, then rename over it: the app never sees keys.json missing.
+    ln -sfn "$source" "$target.link" && mv -T "$target.link" "$target" || { fail "could not link $target"; return 1; }
+    info "link keys.json: $source"
+}
+
 install() {
     command -v git >/dev/null 2>&1 || { fail "git is required"; return 1; }
     command -v python3 >/dev/null 2>&1 || { fail "python3 is required to merge key bindings"; return 1; }
@@ -132,6 +162,8 @@ install() {
         mod="$(cd "$mod" && pwd)" || { fail "could not resolve personal mod"; continue; }
         link_mod "$mod"
     done
+    # Before the merge, so bindings are added to the linked keymap.
+    link_linux_keys
     # Personal bindings shared by every machine, macOS and Linux alike.
     keys+=("$SCRIPT_DIR/../common-config/herdr-app/keys.json")
     python3 -I "$SCRIPT_DIR/herdr-mod-keys.py" "$APP_HOME/keys.json" "${keys[@]}" || fail "could not merge key bindings"

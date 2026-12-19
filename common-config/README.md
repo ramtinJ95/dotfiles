@@ -215,13 +215,10 @@ On Arch, `~/.config/herdr-app/keys.json` is a link to
 replaces an ordinary `keys.json` with its own default
 (`omarchy-refresh-herdr-app`) and leaves a link alone. The script below merges
 into the linked file, so a new binding shows as a diff here; edit that file to
-change a key on Arch (the app reloads it within about ten seconds). On a new
-Arch machine, link it by hand after the app's first start, which replaces the
-app's own file:
-
-```bash
-ln -sfn ../../dotfiles/arch-config/herdr-app/keys.json ~/.config/herdr-app/keys.json
-```
+change a key on Arch (the app reloads it within about ten seconds). The script
+creates the link on Linux: an ordinary `keys.json` that differs from the keymap
+is kept beside it as `keys.json.pre-dotfiles-<time>`, and a link to anywhere
+else makes the script fail.
 
 Open the Herdr app first and keep it running during setup. The script then:
 
@@ -257,7 +254,8 @@ Open the Herdr app first and keep it running during setup. The script then:
   theme before the app existed, so the script applies it once (stow the arch
   packages first).
 
-The script never replaces unrelated configuration: a conflicting mod folder,
+Apart from linking `keys.json` on Linux as above, the script never replaces
+unrelated configuration: a conflicting mod folder,
 custom tab mod or controller slot makes it fail; a key you already use stays
 yours, with a warning. The owned `focus-tabs` clone gets only the targeted
 active-border edit; incompatible upstream tab code fails explicitly. No
