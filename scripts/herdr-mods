@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Sets up the Herdr app on this machine, macOS or Linux: clones or fast-forwards herdr-stuff, links each mod into
-# ~/.config/herdr-app/mods, merges each mod's keys.json and common-config/herdr-app/keys.json (personal bindings) into
+# Sets up the Herdr app on this machine, macOS or Linux: clones or fast-forwards herdr-stuff, links dotfiles' mods,
+# installs each herdr-stuff mod (running its install.sh when present, otherwise symlinking it) and optional pr syntax
+# helper dependencies, merges each mod's keys.json and common-config/herdr-app/keys.json (personal bindings) into
 # the app's keys.json (on Linux a link to arch-config/herdr-app/keys.json), installs dotfiles' appearance and prefix navigation,
 # and on Omarchy makes the app follow the Omarchy theme and font.
 set -u
@@ -20,7 +21,9 @@ usage() {
 Usage: scripts/herdr-mods install
 
 Clones or fast-forwards herdr-stuff (HERDR_STUFF_DIR, default ~/personal/herdr-stuff),
-links each of its mods into ~/.config/herdr-app/mods, and adds each mod's keys.json
+links dotfiles' Herdr mods, installs each herdr-stuff mod into ~/.config/herdr-app/mods
+(running its install.sh when present, e.g. cosy, otherwise symlinking it), installs the
+optional pr syntax-helper npm package when npm is available, and adds each mod's keys.json
 bindings and common-config/herdr-app/keys.json to ~/.config/herdr-app/keys.json without
 replacing a key you already use. On Linux, keys.json is first linked to
 arch-config/herdr-app/keys.json (a differing file is kept as keys.json.pre-dotfiles-<time>).
@@ -67,6 +70,46 @@ link_mod() {
         fail "could not link $target"
     fi
     return 1
+}
+
+# A mod that ships an install.sh (such as cosy, which copies a real folder for hot-reload plus its layout, theme, and
+# model.js copies) owns its own installation into APP_HOME.
+install_mod_script() {
+    local mod="$1"
+    local name
+    name="$(basename "$mod")"
+    info "install mod: $name"
+    if bash "$mod/install.sh" "$APP_HOME"; then
+        pass "mod installed: $name"
+        return 0
+    fi
+    fail "could not install mod: $name"
+    return 1
+}
+
+# The PR pane's syntax helper is optional; install its pinned npm package when npm is available and node_modules is
+# missing or older than package-lock.json.
+install_pr_pierre() {
+    local pierre="$STUFF_DIR/mods/pr/pierre"
+    [[ -f "$pierre/package.json" ]] || return 0
+    if [[ -d "$pierre/node_modules" ]]; then
+        if [[ ! -f "$pierre/package-lock.json" ]] \
+            || [[ -f "$pierre/node_modules/.package-lock.json" && ! "$pierre/package-lock.json" -nt "$pierre/node_modules/.package-lock.json" ]]; then
+            pass "pr syntax helper ready"
+            return 0
+        fi
+    fi
+    if ! command -v npm >/dev/null 2>&1; then
+        info "skip pr syntax helper (npm not found); PR diffs will be plain"
+        return 0
+    fi
+    info "install pr syntax helper dependencies"
+    if [[ -f "$pierre/package-lock.json" ]]; then
+        npm ci --prefix "$pierre" --no-audit --no-fund || { fail "could not install pr syntax helper dependencies"; return 1; }
+    else
+        npm install --prefix "$pierre" --no-audit --no-fund || { fail "could not install pr syntax helper dependencies"; return 1; }
+    fi
+    pass "pr syntax helper ready"
 }
 
 # On Omarchy, herdr-app's colors and font come from the arch omarchy package: a themed/ template plus the theme-set and
@@ -147,6 +190,12 @@ install() {
 
     local mod
     local keys=()
+    # Personal appearance/navigation mods travel with dotfiles and are linked first so
+    # herdr-stuff installers (such as cosy/install.sh) can copy their model.js.
+    for mod in "$SCRIPT_DIR"/../common-config/herdr-app/mods/*/; do
+        mod="$(cd "$mod" && pwd)" || { fail "could not resolve personal mod"; continue; }
+        link_mod "$mod"
+    done
     for mod in "$STUFF_DIR"/mods/*/; do
         mod="${mod%/}"
         [[ -f "$mod/mod.json" ]] || continue
@@ -155,13 +204,13 @@ install() {
             info "dotfiles owns mod: $(basename "$mod")"
             continue
         fi
-        link_mod "$mod" && [[ -f "$mod/keys.json" ]] && keys+=("$mod/keys.json")
+        if [[ -f "$mod/install.sh" ]]; then
+            install_mod_script "$mod" && [[ -f "$mod/keys.json" ]] && keys+=("$mod/keys.json")
+        else
+            link_mod "$mod" && [[ -f "$mod/keys.json" ]] && keys+=("$mod/keys.json")
+        fi
     done
-    # Personal appearance code travels with dotfiles, not an unpublished herdr-stuff change.
-    for mod in "$SCRIPT_DIR"/../common-config/herdr-app/mods/*/; do
-        mod="$(cd "$mod" && pwd)" || { fail "could not resolve personal mod"; continue; }
-        link_mod "$mod"
-    done
+    install_pr_pierre
     # Before the merge, so bindings are added to the linked keymap.
     link_linux_keys
     # Personal bindings shared by every machine, macOS and Linux alike.

@@ -223,13 +223,18 @@ else makes the script fail.
 Open the Herdr app first and keep it running during setup. The script then:
 
 - clones [herdr-stuff](https://github.com/ramtinJ95/herdr-stuff), where the
-  mods (tuido, nexus) live, to `~/personal/herdr-stuff` (or `HERDR_STUFF_DIR`),
-  or fast-forwards an existing checkout, and links each mod into
-  `~/.config/herdr-app/mods/`;
-- adds each mod's `keys.json` bindings (`ctrl-f t` opens tuido, `ctrl-f e`
-  nexus) and the personal bindings in `herdr-app/keys.json` (the `ctrl-f`
-  prefix keys for panes, tabs and spaces) to the app's `keys.json`, keeping the
-  OS's own defaults;
+  mods (`tuido`, `nexus`, `pr`, `timeline`, `cosy`) live, to
+  `~/personal/herdr-stuff` (or `HERDR_STUFF_DIR`), or fast-forwards an existing
+  checkout; links dotfiles' own mods first (`terminal-chrome`, `navigation`,
+  `appearance`), then installs each `herdr-stuff` mod into
+  `~/.config/herdr-app/mods/` — running its `install.sh` when present (so `cosy`
+  copies its real folder, layout, theme, and `navigation`/`appearance`
+  `model.js`), otherwise symlinking it — and installs `mods/pr/pierre`'s
+  optional syntax-highlighting package when `npm` is available;
+- adds each mod's `keys.json` bindings (`ctrl-f t` tuido, `ctrl-f e` nexus,
+  `ctrl-f o` pr, `ctrl-f i` timeline, `layout:cosy` keys) and the personal
+  bindings in `herdr-app/keys.json` (the `ctrl-f` prefix keys for panes, tabs
+  and spaces) to the app's `keys.json`, keeping the OS's own defaults;
 - links the theme-following chrome controller from `herdr-app/mods/` in this
   dotfiles checkout. Bars, sidebars and menus follow the terminal background;
   label colors adapt to the palette with at least 4.5:1 contrast;

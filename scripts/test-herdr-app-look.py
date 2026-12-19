@@ -209,11 +209,11 @@ class AppearanceTests(unittest.TestCase):
             look.configure(self.home, self.command)
         self.assertEqual(before, self.snapshot())
 
-    def test_full_install_with_isolated_app_and_checkout(self):
+    def make_isolated_install_env(self):
         root = Path(__file__).resolve().parent.parent
         binaries = self.home / "bin"
         binaries.mkdir()
-        for name in ["bash", "python3", "dirname", "basename", "mkdir", "readlink", "ln"]:
+        for name in ["bash", "python3", "dirname", "basename", "mkdir", "readlink", "ln", "cp", "rm"]:
             (binaries / name).symlink_to(shutil.which(name))
         git = binaries / "git"
         git.write_text("#!/bin/sh\nexit 0\n")  # local checkout fixture; no network
@@ -226,18 +226,24 @@ class AppearanceTests(unittest.TestCase):
         app.chmod(0o755)
         stuff = self.home / "stuff"
         (stuff / ".git").mkdir(parents=True)
-        (stuff / "mods/example").mkdir(parents=True)
-        (stuff / "mods/example/mod.json").write_text('{"title":"Example"}')
-        (stuff / "mods/example/keys.json").write_text('{"global":{"ctrl-alt-x":"mod.open:example"}}')
-        self.put("keys.json", {"global": {"ctrl-alt-x": "keep-my-binding"}})
         # The fixture's inert placeholder is replaced by the real installer's source link.
         shutil.rmtree(self.home / "mods/terminal-chrome")
         shutil.rmtree(self.home / "mods/navigation")
         env = {**os.environ, "HOME": str(self.home), "PATH": str(binaries),
                "HERDR_APP_HOME": str(self.home), "HERDR_STUFF_DIR": str(stuff)}
-        def install():
+
+        def run_install(check=True):
             return subprocess.run([str(root / "scripts/herdr-mods"), "install"], env=env,
-                                  text=True, capture_output=True, timeout=30, check=True)
+                                  text=True, capture_output=True, timeout=30, check=check)
+
+        return root, binaries, stuff, run_install
+
+    def test_full_install_with_isolated_app_and_checkout(self):
+        root, _binaries, stuff, install = self.make_isolated_install_env()
+        (stuff / "mods/example").mkdir(parents=True)
+        (stuff / "mods/example/mod.json").write_text('{"title":"Example"}')
+        (stuff / "mods/example/keys.json").write_text('{"global":{"ctrl-alt-x":"mod.open:example"}}')
+        self.put("keys.json", {"global": {"ctrl-alt-x": "keep-my-binding"}})
         result = install()
         self.assertIn("main-personal follows terminal themes", result.stdout)
         controller = self.home / "mods/terminal-chrome"
@@ -256,6 +262,97 @@ class AppearanceTests(unittest.TestCase):
         first = self.snapshot()
         install()
         self.assertEqual(first, self.snapshot())
+
+    def test_mod_with_install_script_runs_after_dotfiles_mods(self):
+        _root, _binaries, stuff, install = self.make_isolated_install_env()
+        cosy = stuff / "mods/cosy"
+        cosy.mkdir(parents=True)
+        (cosy / "mod.json").write_text('{"title":"Cosy"}')
+        (cosy / "keys.json").write_text('{"layout:cosy":{"ctrl-f m":"mod.open:cosy"}}')
+        installer = cosy / "install.sh"
+        installer.write_text(
+            "#!/usr/bin/env bash\n"
+            "set -euo pipefail\n"
+            'home="$1"\n'
+            '[[ -f "$home/mods/navigation/model.js" ]] || { echo "missing navigation" >&2; exit 1; }\n'
+            '[[ -f "$home/mods/appearance/model.js" ]] || { echo "missing appearance" >&2; exit 1; }\n'
+            'mkdir -p "$home/mods/cosy/navigation" "$home/layouts"\n'
+            'cp "$(dirname "$0")/mod.json" "$home/mods/cosy/mod.json"\n'
+            'cp "$home/mods/navigation/model.js" "$home/mods/cosy/navigation/model.js"\n'
+            'printf \'{"id":"cosy"}\\n\' > "$home/layouts/cosy.json"\n'
+        )
+        installer.chmod(0o755)
+        self.put("keys.json", {"global": {}})
+
+        first = install()
+        self.assertIn("OK: mod installed: cosy", first.stdout)
+        self.assertIn("main-personal follows terminal themes", first.stdout)
+        installed_cosy = self.home / "mods/cosy"
+        self.assertTrue(installed_cosy.is_dir())
+        self.assertFalse(installed_cosy.is_symlink())
+        self.assertTrue((installed_cosy / "navigation/model.js").is_file())
+        self.assertTrue((self.home / "layouts/cosy.json").is_file())
+        self.assertEqual(json.loads((self.home / "keys.json").read_text())["layout:cosy"]["ctrl-f m"], "mod.open:cosy")
+
+        # Repeat install must succeed even though cosy is a real directory, not a symlink.
+        second = install()
+        self.assertIn("OK: mod installed: cosy", second.stdout)
+
+    def test_failed_mod_installer_does_not_bind_keys(self):
+        _root, _binaries, stuff, install = self.make_isolated_install_env()
+        broken = stuff / "mods/broken"
+        broken.mkdir(parents=True)
+        (broken / "mod.json").write_text('{"title":"Broken"}')
+        (broken / "keys.json").write_text('{"global":{"ctrl-alt-b":"mod.open:broken"}}')
+        (broken / "install.sh").write_text("#!/usr/bin/env bash\nexit 1\n")
+        self.put("keys.json", {"global": {}})
+
+        result = install(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("FAIL: could not install mod: broken", result.stderr)
+        self.assertNotIn("ctrl-alt-b", json.loads((self.home / "keys.json").read_text())["global"])
+
+    def test_pr_pierre_deps_install_and_skip(self):
+        _root, binaries, stuff, install = self.make_isolated_install_env()
+        pierre = stuff / "mods/pr/pierre"
+        pierre.mkdir(parents=True)
+        (stuff / "mods/pr/mod.json").write_text('{"title":"PR"}')
+        (pierre / "package.json").write_text('{"name":"pierre"}')
+        (pierre / "package-lock.json").write_text('{"lockfileVersion":3}')
+        self.put("keys.json", {"global": {}})
+
+        # Without npm on PATH, install still succeeds and skips the optional helper.
+        no_npm = install()
+        self.assertIn("skip pr syntax helper (npm not found)", no_npm.stdout)
+
+        # With npm on PATH, install runs npm ci once, skips when up to date, and reruns after lockfile changes.
+        npm_log = self.home / "npm.log"
+        npm = binaries / "npm"
+        npm.write_text(
+            f"#!{sys.executable}\n"
+            "import pathlib, sys\n"
+            f"pathlib.Path({str(npm_log)!r}).open('a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+            "prefix = pathlib.Path(sys.argv[sys.argv.index('--prefix') + 1])\n"
+            "(prefix / 'node_modules').mkdir(exist_ok=True)\n"
+            "(prefix / 'node_modules/.package-lock.json').write_text('{}')\n"
+        )
+        npm.chmod(0o755)
+
+        first = install()
+        self.assertIn("OK: pr syntax helper ready", first.stdout)
+        calls = npm_log.read_text().splitlines()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0], f"ci --prefix {pierre} --no-audit --no-fund")
+
+        second = install()
+        self.assertIn("OK: pr syntax helper ready", second.stdout)
+        self.assertEqual(len(npm_log.read_text().splitlines()), 1)
+
+        future = (pierre / "node_modules/.package-lock.json").stat().st_mtime + 10
+        os.utime(pierre / "package-lock.json", (future, future))
+        third = install()
+        self.assertIn("OK: pr syntax helper ready", third.stdout)
+        self.assertEqual(len(npm_log.read_text().splitlines()), 2)
 
 
 def fake_app():
